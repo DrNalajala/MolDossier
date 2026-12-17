@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MolDossier</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1b2430;--mute:#5b6675;--line:#d9dee6;--blue:#1f4e79;--blue2:#2c6aa5;--ok:#1e7d3a;--bad:#b3261e;--warn:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Arial,Helvetica,sans-serif}
+header{background:var(--blue);color:#fff;padding:18px max(4vw,16px)}
+header h1{margin:0;font-size:24px}
+header p{margin:4px 0 0;opacity:.85}
+.brand{display:flex;gap:14px;align-items:center}
+header h1 span{font-weight:normal;font-size:16px;opacity:.8;margin-left:6px}
+th.sort{cursor:pointer}th.sort:hover{text-decoration:underline}
+.flag-ok{color:var(--ok);font-weight:bold}.flag-bad{color:var(--warn);font-weight:bold}
+main{padding:20px max(4vw,16px);max-width:1700px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px}
+.steps{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 12px;padding:0;list-style:none;color:var(--mute)}
+.steps b{color:var(--blue)}
+textarea{width:100%;min-height:110px;font:15px/1.5 Consolas,monospace;padding:10px;border:1px solid var(--line);border-radius:6px;resize:vertical}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button,.filebtn{font:bold 15px Arial,sans-serif;padding:11px 18px;border-radius:6px;border:1px solid var(--blue);background:var(--blue);color:#fff;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+button.alt,.filebtn{background:#fff;color:var(--blue)}
+button:disabled{opacity:.45;cursor:default}
+.filebtn input{display:none}
+#msg{color:var(--mute);margin-left:4px}
+#msg.bad{color:var(--bad);font-weight:bold}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:12px}
+.prog i{display:block;height:100%;width:0;background:var(--blue2);transition:width .3s}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:bold;color:var(--blue)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 14px;margin-top:10px}
+.cols label{display:flex;gap:6px;align-items:center;font-size:14px}
+.opts{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:14px}
+select,input[type=search]{font:15px Arial,sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:6px;min-height:40px}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#count{font-weight:bold;color:var(--blue);margin:0}
+.scroll{overflow-x:auto}
+.tablewrap{overflow:auto;max-height:calc(100vh - 70px);min-height:320px;border:1px solid var(--line);border-radius:6px}
+#topscroll{overflow-x:auto;overflow-y:hidden;height:16px;margin-bottom:4px}
+#topscroll div{height:1px}
+.tablewrap table{width:max-content;min-width:100%}
+th.sk1,td.sk1{position:sticky;left:0;width:48px;min-width:48px;text-align:center}
+th.sk2,td.sk2{position:sticky;left:48px;min-width:150px}
+td.sk1,td.sk2{background:var(--card);z-index:1}
+th.sk1,th.sk2{z-index:3;background:#163b5c}
+th.sk2{background:linear-gradient(to left,#9fb6cf 3px,#163b5c 3px)}
+td.sk2{background:linear-gradient(to left,#b9c6d6 3px,var(--card) 3px)}
+tbody tr:hover td.sk2{background:linear-gradient(to left,#b9c6d6 3px,#f3f7fc 3px)}
+td.sk2 b{color:var(--blue2);cursor:pointer;text-decoration:underline dotted}
+tbody tr:hover td{background:#f3f7fc}
+.tools .nav{display:flex;gap:6px;margin-left:auto}
+.tools .nav button{padding:6px 12px;min-height:38px;font-size:14px}
+button.det{background:#fff;color:var(--blue);border-color:var(--line);padding:4px 10px;min-height:32px;font-size:13px;margin-bottom:4px}
+dialog{width:min(980px,96vw);max-height:92vh;border:0;border-radius:10px;padding:0;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,30,45,.55)}
+.dhead{position:sticky;top:0;background:var(--blue);color:#fff;display:flex;gap:8px;align-items:center;padding:10px 14px;z-index:2}
+.dhead h2{margin:0;font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dhead button{background:#fff;color:var(--blue);padding:6px 12px;min-height:36px;font-size:14px}
+.dbody{padding:16px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px}
+.dbody .pic img{width:230px;height:230px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
+.dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;margin:0;font-size:14px}
+.dl dt{font-weight:bold;color:var(--mute)}
+.dl dd{margin:0;word-break:break-word}
+.dl dd img{width:44px;height:44px}
+.dl dd small{display:block;color:var(--mute)}
+.dl dd ol{margin:4px 0;padding-left:18px}
+.dl dd .links a{margin-right:10px}
+@media (max-width:700px){.dbody{grid-template-columns:1fr}.dl{grid-template-columns:1fr}.dl dt{margin-top:6px}}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--blue);color:#fff;text-align:left;padding:8px;position:sticky;top:0;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:middle}
+td.img{width:130px;text-align:center}
+td.img img{width:120px;height:120px;object-fit:contain;background:#fff}
+td.wrap{max-width:300px;word-break:break-all}
+td.ghs{min-width:150px}
+td.ghs img{width:42px;height:42px;margin:1px}
+td small{display:block;color:var(--mute)}
+td.lit{min-width:300px;max-width:380px}
+td.lit ol{margin:4px 0;padding-left:18px}
+td.lit li{margin-bottom:3px}
+td.lit .links a{margin-right:8px;font-size:12px}
+.sig-Danger{color:var(--bad);font-weight:bold}.sig-Warning{color:var(--warn);font-weight:bold}
+.st-ok{color:var(--ok);font-weight:bold}.st-bad{color:var(--bad);font-weight:bold}.st-wait{color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:30px}
+button.del{background:#fff;color:var(--bad);border-color:var(--line);padding:4px 10px;min-height:32px;font-size:13px}
+a{color:var(--blue2)}
+.linked{margin:10px 0 0;color:var(--mute);font-size:14px}
+button.link{background:none;border:0;color:var(--blue2);text-decoration:underline;padding:0 4px;min-height:0;font:14px Arial,sans-serif}
+.dim{color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><polygon points="32,6 54,19 54,45 32,58 10,45 10,19" fill="none" stroke="#fff" stroke-width="4"/><circle cx="32" cy="6" r="4" fill="#7fd1ff"/><circle cx="54" cy="45" r="4" fill="#7fd1ff"/><circle cx="10" cy="45" r="4" fill="#7fd1ff"/><rect x="22" y="24" width="20" height="17" rx="2" fill="#2e9b57"/><path d="M27 28l10 9M37 28l-10 9" stroke="#fff" stroke-width="3"/></svg>
+    <div><h1>MolDossier <span>Molecule to Excel</span></h1>
+    <p>Enter CAS numbers, names, SMILES or InChIKeys. Get structures, properties, safety, suppliers, literature and patents from PubChem and PubMed, saved straight into Excel.</p></div>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <ol class="steps">
+      <li><b>1.</b> Paste CAS No, names, SMILES or InChIKeys, one per line, or load them from an Excel/CSV file</li>
+      <li><b>2.</b> Click Fetch data (new compounds are added to the list)</li>
+      <li><b>3.</b> Click Save to Excel file. Next batches are added to the same file, numbered on</li>
+    </ol>
+    <textarea id="inp" spellcheck="false">103-90-2
+50-78-2
+Caffeine</textarea>
+    <div class="bar">
+      <button id="go">Fetch data</button>
+      <button id="stop" class="alt" disabled>Stop</button>
+      <label class="filebtn">Load list from Excel/CSV<input type="file" id="file" accept=".xlsx,.csv,.txt"></label>
+      <button id="xl" disabled>Save to Excel file</button>
+      <button id="xlnew" class="alt" disabled>Download all as new Excel</button>
+      <input type="file" id="xlfile" accept=".xlsx" hidden>
+      <button id="sdf" class="alt" disabled title="All structures in one SDF file, for ChemDraw, ChemSketch, Reaxys and similar">Download structures (SDF)</button>
+      <button id="copy" class="alt" disabled>Copy table (text)</button>
+      <button id="clear" class="alt" disabled>Clear all</button>
+      <span id="msg"></span>
+    </div>
+    <div class="prog"><i id="pbar"></i></div>
+    <p id="linked" class="linked"></p>
+
+    <details id="colbox">
+      <summary>Choose columns, suppliers, literature and patent settings</summary>
+      <div class="opts">
+        <label>Literature focus:
+          <select id="focus">
+            <option value="all">All articles</option>
+            <option value="process">Synthesis and process chemistry</option>
+            <option value="impurity">Impurities and degradation</option>
+            <option value="solid">Polymorphs, salts and crystal forms</option>
+            <option value="analytical">Analytical methods (HPLC, LC-MS)</option>
+            <option value="pharm">Pharmacology and clinical</option>
+          </select>
+        </label>
+        <label>Suppliers per compound:
+          <select id="nsup"><option>5</option><option selected>10</option><option>20</option></select>
+        </label>
+        <label>Papers per compound:
+          <select id="nlit"><option>3</option><option>5</option><option>10</option></select>
+        </label>
+        <label>Patents:
+          <select id="pfocus">
+            <option value="all">All patents</option>
+            <option value="process">Process and preparation patents</option>
+          </select>
+        </label>
+        <label>Patents per compound:
+          <select id="npat"><option>3</option><option selected>5</option><option>10</option></select>
+        </label>
+        <span class="dim">Turning on a column fills it in for the compounds already in your list.</span>
+      </div>
+      <div class="cols" id="cols"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="tools">
+      <p id="count"></p>
+      <input type="search" id="filter" placeholder="Filter the list..." aria-label="Filter the list">
+      <span class="dim">Click a compound name to see all its details on one screen.</span>
+      <div class="nav"><button class="alt" id="left" title="Scroll the table left">&lt; Left</button><button class="alt" id="right" title="Scroll the table right">Right &gt;</button></div>
+    </div>
+    <div id="topscroll"><div></div></div>
+    <div class="tablewrap" id="tablewrap">
+      <table id="tbl">
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="out"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dtitle">
+  <div class="dhead">
+    <h2 id="dtitle"></h2>
+    <button id="dprev" title="Previous compound (left arrow key)">&lt; Prev</button>
+    <button id="dnext" title="Next compound (right arrow key)">Next &gt;</button>
+    <button id="dclose" title="Close (Esc)">Close</button>
+  </div>
+  <div class="dbody" id="dbody"></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+{
+const P = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/';
+const V = 'https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/data/compound/';
+const EU = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const KEY = 'pubchem2excel_rows_v1', CKEY = 'pubchem2excel_cols_v1', FKEY = 'pubchem2excel_focus_v1';
+let rows = [], stopFlag = false, running = false, again = false;
+
+// ---------- column definitions ----------
+const show = (r, v, empty) => !r.ok ? '' : v === undefined ? '<span class="dim">...</span>' : v === '' ? (empty || '-') : esc(v);
+const EXP = { mp: 'Melting Point', bp: 'Boiling Point', density: 'Density', flash: 'Flash Point', solub: 'Solubility', pka: 'Dissociation Constants' };
+const COLS = [
+  { k: 'q', h: 'CAS No / Name', w: 18, fixed: 1, html: r => `<b>${esc(r.q)}</b>`, txt: r => r.q },
+  { k: 'img', h: 'Structure', w: 20, fixed: 1, cls: 'img', html: r => r.img ? `<img src="${r.img}" alt="">` : '', txt: () => '' },
+  { k: 'cas', h: 'CAS No', w: 14, on: 1, html: r => show(r, r.cas) },
+  { k: 'name', h: 'Common Name', w: 24, on: 1, html: r => show(r, r.name) },
+  { k: 'syn', h: 'Synonyms', w: 34, cls: 'wrap', html: r => show(r, r.syn) },
+  { k: 'ids', h: 'Other IDs', w: 34, on: 1, cls: 'wrap', html: r => show(r, r.ids) },
+  { k: 'mf', h: 'Mol. Formula', w: 16, on: 1, html: r => show(r, r.mf) },
+  { k: 'mw', h: 'Mol. Weight', w: 12, on: 1, num: 1, html: r => show(r, r.mw) },
+  { k: 'exact', h: 'Exact Mass', w: 13, num: 1, html: r => show(r, r.exact) },
+  { k: 'iupac', h: 'IUPAC Name', w: 45, on: 1, cls: 'wrap', html: r => show(r, r.iupac) },
+  { k: 'mp', h: 'Melting Point', w: 26, on: 1, html: r => show(r, r.mp, 'Not listed') },
+  { k: 'bp', h: 'Boiling Point', w: 26, on: 1, html: r => show(r, r.bp, 'Not listed') },
+  { k: 'density', h: 'Density', w: 22, html: r => show(r, r.density, 'Not listed') },
+  { k: 'flash', h: 'Flash Point', w: 22, html: r => show(r, r.flash, 'Not listed') },
+  { k: 'solub', h: 'Solubility', w: 30, html: r => show(r, r.solub, 'Not listed') },
+  { k: 'pka', h: 'pKa', w: 20, html: r => show(r, r.pka, 'Not listed') },
+  { k: 'xlogp', h: 'XLogP', w: 9, num: 1, html: r => show(r, r.xlogp) },
+  { k: 'tpsa', h: 'TPSA', w: 9, num: 1, html: r => show(r, r.tpsa) },
+  { k: 'hbd', h: 'H-bond Donors', w: 9, num: 1, html: r => show(r, r.hbd) },
+  { k: 'hba', h: 'H-bond Acceptors', w: 10, num: 1, html: r => show(r, r.hba) },
+  { k: 'rotb', h: 'Rotatable Bonds', w: 10, num: 1, html: r => show(r, r.rotb) },
+  { k: 'ro5', h: 'Rule of 5', w: 22, on: 1, html: ro5Html, txt: ro5Text },
+  { k: 'smiles', h: 'SMILES', w: 45, on: 1, cls: 'wrap', html: r => show(r, r.smiles) },
+  { k: 'inchikey', h: 'InChIKey', w: 30, cls: 'wrap', html: r => show(r, r.inchikey) },
+  { k: 'ghs', h: 'Safety (GHS)', w: 32, on: 1, cls: 'ghs', html: ghsHtml, txt: ghsText },
+  { k: 'sup', h: 'Suppliers', w: 45, on: 1, cls: 'lit', html: supHtml, txt: supText },
+  { k: 'lit', h: 'Literature', w: 60, on: 1, cls: 'lit', html: litHtml, txt: litText },
+  { k: 'pat', h: 'Patents', w: 60, on: 1, cls: 'lit', html: patHtml, txt: patText },
+  { k: 'cid', h: 'PubChem CID', w: 13, on: 1, html: r => r.cid ? `<a href="https://pubchem.ncbi.nlm.nih.gov/compound/${esc(r.cid)}" target="_blank" rel="noopener">${esc(r.cid)}</a>` : '' },
+  { k: 'status', h: 'Status', w: 20, fixed: 1, html: r => `<span class="${r.ok ? 'st-ok' : /Waiting|Fetching/.test(r.status) ? 'st-wait' : 'st-bad'}">${esc(r.status)}</span>` }
+];
+let colOn = {};
+COLS.forEach(c => colOn[c.k] = !!(c.fixed || c.on));
+try { Object.assign(colOn, JSON.parse(localStorage.getItem(CKEY) || '{}')); } catch (e) {}
+COLS.filter(c => c.fixed).forEach(c => colOn[c.k] = true);
+const on = k => !!colOn[k];
+const visible = () => COLS.filter(c => on(c.k));
+const plain = (r, c) => {
+  if (c.txt) return c.txt(r);
+  const v = r[c.k];
+  if (!r.ok && c.k !== 'q' && c.k !== 'status') return '';
+  if (v === undefined) return '';
+  if (v === '' && EXP[c.k]) return 'Not listed';
+  return v;
+};
+
+// ---------- network ----------
+async function getJSON(url) {
+  for (let t = 0; t < 3; t++) {
+    const r = await fetch(url);
+    if (r.status === 404) return null;
+    if (r.ok) return r.json();
+    if (r.status === 503 || r.status === 429) { await sleep(1300 * (t + 1)); continue; }
+    throw new Error('HTTP ' + r.status);
+  }
+  throw new Error('Server busy');
+}
+async function postJSON(url, body) {
+  for (let t = 0; t < 3; t++) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+    if (r.status === 404) return null;
+    if (r.ok) return r.json();
+    if (r.status === 503 || r.status === 429) { await sleep(1300 * (t + 1)); continue; }
+    if (r.status === 400) return null;
+    throw new Error('HTTP ' + r.status);
+  }
+  throw new Error('Server busy');
+}
+const firstCid = j => { const c = j && j.IdentifierList && j.IdentifierList.CID ? j.IdentifierList.CID[0] : null; return c ? c : null; };
+const IKEY = /^[A-Z]{14}-[A-Z]{10}-[A-Z]$/;
+const SMI = /^[A-Za-z0-9@+\-\[\]()=#$\/\\%.:*]+$/;
+// What kind of identifier did the user type?
+function kindOf(q) {
+  if (/^(CID[:\s-]*)?\d+$/i.test(q) && !/^\d{2,7}-\d{2}-\d$/.test(q)) return 'cid';
+  if (IKEY.test(q)) return 'inchikey';
+  if (/^InChI=/i.test(q)) return 'inchi';
+  const words = (q.match(/[a-z]{3,}/g) || []).some(w => /[^cnosp]/.test(w));   // e.g. "hydroxy" means a name
+  if (!words && SMI.test(q) && /[=#()\[\]@\/\\]|[cnos]\d|^[BCNOPSFI][a-z]?\d/.test(q) && !/^\d{2,7}-\d{2}-\d$/.test(q)) return 'smiles';
+  return 'name';
+}
+async function getCID(q) {
+  const k = kindOf(q);
+  if (k === 'cid') return Number(q.replace(/\D/g, ''));
+  if (k === 'inchikey') return firstCid(await getJSON(P + 'inchikey/' + q + '/cids/JSON'));
+  if (k === 'inchi') return firstCid(await postJSON(P + 'inchi/cids/JSON', 'inchi=' + encodeURIComponent(q)));
+  if (k === 'smiles') {
+    const c = firstCid(await postJSON(P + 'smiles/cids/JSON', 'smiles=' + encodeURIComponent(q)));
+    if (c) return c;   // otherwise try it as a name below
+  }
+  const c = firstCid(await getJSON(P + 'name/' + encodeURIComponent(q) + '/cids/JSON'));
+  // a short all-letter entry such as CCO may be SMILES rather than a name
+  if (!c && k !== 'smiles' && SMI.test(q) && !/\s/.test(q)) return firstCid(await postJSON(P + 'smiles/cids/JSON', 'smiles=' + encodeURIComponent(q)));
+  return c;
+}
+const PROPS = 'Title,MolecularFormula,MolecularWeight,IUPACName,InChIKey,ExactMass,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,RotatableBondCount';
+async function getProps(cid) {
+  let j;
+  try { j = await getJSON(P + 'cid/' + cid + '/property/' + PROPS + ',SMILES/JSON'); }
+  catch (e) { j = await getJSON(P + 'cid/' + cid + '/property/' + PROPS + ',IsomericSMILES/JSON'); }
+  const p = (j && j.PropertyTable && j.PropertyTable.Properties[0]) || {};
+  const s = v => v == null ? '' : String(v);
+  return { name: s(p.Title), mf: s(p.MolecularFormula), mw: s(p.MolecularWeight), iupac: s(p.IUPACName),
+    smiles: s(p.SMILES || p.IsomericSMILES || p.CanonicalSMILES), inchikey: s(p.InChIKey), exact: s(p.ExactMass),
+    xlogp: s(p.XLogP), tpsa: s(p.TPSA), hbd: s(p.HBondDonorCount), hba: s(p.HBondAcceptorCount), rotb: s(p.RotatableBondCount) };
+}
+function casValid(c) {
+  const m = c.match(/^(\d{2,7})-(\d{2})-(\d)$/);
+  if (!m) return false;
+  const d = (m[1] + m[2]).split('').reverse();
+  return d.reduce((a, x, i) => a + Number(x) * (i + 1), 0) % 10 === Number(m[3]);
+}
+const JUNK = /^(DTXSID|DTXCID|CHEMBL|SCHEMBL|UNII|EINECS|EC |NSC|CHEBI|BRN|HSDB|AKOS|MFCD|ZINC|BDBM|DB\d|D\d{5}|NCGC|CAS-|SR-|MLS|SMR|BSPBio|KBio|Spectrum|Prestwick|HMS|CCG-|BIDD|AB\d|AC-|AM\d|BBL|STK|Tox21|CS-|HY-|s\d{4}|NS\d|FT-|Q\d+$|J\d|EN300|SY\d|A\d{4})/i;
+async function getSyn(cid) {
+  const j = await getJSON(P + 'cid/' + cid + '/synonyms/JSON');
+  const list = (j && j.InformationList && j.InformationList.Information[0].Synonym) || [];
+  const cas = list.find(casValid) || '';
+  const syn = list.filter(s => !casValid(s) && !JUNK.test(s) && s.length < 60 && !/^[A-Z0-9]{9,}$/.test(s)).slice(0, 8).join('; ');
+  const pick = rx => { const m = list.map(x => String(x).match(rx)).find(Boolean); return m ? (m[1] || m[0]) : ''; };
+  const ids = [
+    ['UNII', pick(/^UNII-([A-Z0-9]{10})$/)], ['ChEMBL', pick(/^CHEMBL\d+$/)], ['DrugBank', pick(/^DB\d{5}$/)],
+    ['EC', pick(/^(?:EC |EINECS )?(\d{3}-\d{3}-\d)$/)], ['ChEBI', pick(/^CHEBI:\d+$/)], ['DTXSID', pick(/^DTXSID\d+$/)]
+  ].filter(x => x[1]).map(x => x[0] + ': ' + x[1]).join('; ');
+  return { cas, syn, ids };
+}
+function walkInfo(j, fn) {
+  (function walk(o) {
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o.Information)) o.Information.forEach(fn);
+    for (const k in o) if (k !== 'Information') walk(o[k]);
+  })(j);
+}
+async function getExp(cid, heading) {
+  let j;
+  try { j = await getJSON(V + cid + '/JSON?heading=' + encodeURIComponent(heading)); } catch (e) { return ''; }
+  if (!j) return '';
+  const vals = [];
+  walkInfo(j, inf => {
+    const v = inf.Value || {};
+    if (v.StringWithMarkup) v.StringWithMarkup.forEach(s => s.String && vals.push(s.String.trim()));
+    else if (v.Number) vals.push(v.Number.join(' - ') + (v.Unit ? ' ' + v.Unit : ''));
+  });
+  if (/Melting|Boiling|Flash/.test(heading)) return vals.find(s => /°\s?C/.test(s)) || vals[0] || '';
+  if (heading === 'Density') return vals.find(s => /g\/(cu )?cm|g\/mL/i.test(s)) || vals[0] || '';
+  return vals[0] || '';
+}
+async function getGHS(cid) {
+  const out = { signal: '', pics: [], h: [] };
+  let j;
+  try { j = await getJSON(V + cid + '/JSON?heading=' + encodeURIComponent('GHS Classification')); } catch (e) { return out; }
+  if (!j) return out;
+  let gotPics = false, gotH = false;
+  walkInfo(j, inf => {
+    const sw = (inf.Value && inf.Value.StringWithMarkup) || [];
+    if (inf.Name === 'Pictogram(s)' && !gotPics) {
+      gotPics = true;
+      sw.forEach(x => (x.Markup || []).forEach(m => {
+        const code = (String(m.URL || '').match(/GHS\d\d/) || [])[0];
+        if (code && !out.pics.some(q => q.code === code)) out.pics.push({ code, name: m.Extra || '', url: m.URL });
+      }));
+    }
+    if (inf.Name === 'Signal' && !out.signal && sw[0]) out.signal = String(sw[0].String || '').trim();
+    if (inf.Name === 'GHS Hazard Statements' && !gotH) {
+      gotH = true;
+      sw.forEach(x => { const m = String(x.String || '').match(/^H\d{3}[A-Za-z+H\d]*/); if (m && !out.h.includes(m[0])) out.h.push(m[0]); });
+    }
+  });
+  return out;
+}
+async function getImg(cid) {
+  try {
+    const r = await fetch(P + 'cid/' + cid + '/PNG?image_size=300x300');
+    if (!r.ok) return '';
+    const b = await r.blob();
+    return await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => res(''); f.readAsDataURL(b); });
+  } catch (e) { return ''; }
+}
+
+// ---------- literature (PubMed) ----------
+const FOCUS = {
+  all: '',
+  process: ' AND (synthesis[tiab] OR synthetic[tiab] OR "process development"[tiab] OR "scale-up"[tiab] OR "large-scale"[tiab] OR route[tiab] OR preparation[tiab])',
+  impurity: ' AND (impurity[tiab] OR impurities[tiab] OR degradation[tiab] OR "degradation products"[tiab] OR "related substances"[tiab] OR genotoxic[tiab] OR nitrosamine*[tiab])',
+  solid: ' AND (polymorph*[tiab] OR "crystal form"[tiab] OR cocrystal*[tiab] OR salt[tiab] OR solvate*[tiab] OR amorphous[tiab])',
+  analytical: ' AND (HPLC[tiab] OR "LC-MS"[tiab] OR "LC-MS/MS"[tiab] OR chromatograph*[tiab] OR "method validation"[tiab] OR "stability-indicating"[tiab])',
+  pharm: ' AND (pharmacokinetic*[tiab] OR clinical[tiab] OR pharmacolog*[tiab] OR efficacy[tiab])'
+};
+let focus = 'all', LITN = 3, PATN = 5, pfocus = 'all', SUPN = 10;
+try { SUPN = Number(localStorage.getItem('pubchem2excel_nsup')) || 10; } catch (e) {}
+try { LITN = Number(localStorage.getItem('pubchem2excel_nlit')) || 3; PATN = Number(localStorage.getItem('pubchem2excel_npat')) || 5; pfocus = localStorage.getItem('pubchem2excel_pfocus') || 'all'; } catch (e) {}
+try { focus = localStorage.getItem(FKEY) || 'all'; } catch (e) {}
+function litTerm(r) {
+  const n = String(r.name || r.q).replace(/["\[\]]/g, '').trim();
+  return `("${n}"[tiab] OR "${n}"[MeSH Terms])` + (FOCUS[focus] || '');
+}
+async function getLit(r) {
+  const term = litTerm(r);
+  const out = { term, focus, n: LITN, count: null, papers: [] };
+  const s = await getJSON(EU + 'esearch.fcgi?db=pubmed&retmode=json&sort=relevance&retmax=' + LITN + '&tool=pubchem2excel&term=' + encodeURIComponent(term));
+  const es = s && s.esearchresult;
+  if (!es) return out;
+  out.count = Number(es.count || 0);
+  const ids = es.idlist || [];
+  if (ids.length) {
+    await sleep(400);
+    const m = await getJSON(EU + 'esummary.fcgi?db=pubmed&retmode=json&tool=pubchem2excel&id=' + ids.join(','));
+    const res = (m && m.result) || {};
+    out.papers = ids.map(id => res[id]).filter(Boolean).map(p => ({
+      pmid: p.uid, title: String(p.title || '').replace(/<[^>]+>/g, '').replace(/\.$/, ''),
+      journal: p.source || '', year: String(p.pubdate || '').slice(0, 4),
+      first: p.authors && p.authors[0] ? p.authors[0].name : ''
+    }));
+  }
+  return out;
+}
+const pubmedUrl = r => 'https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(r.lit ? r.lit.term : litTerm(r));
+const scholarUrl = r => 'https://scholar.google.com/scholar?q=' + encodeURIComponent('"' + (r.name || r.q) + '"');
+const patentUrl = r => 'https://patents.google.com/?q=' + encodeURIComponent('"' + (r.name || r.q) + '"');
+function litHtml(r) {
+  if (!r.ok) return '';
+  if (r.lit === undefined) return '<span class="dim">...</span>';
+  const L = r.lit;
+  const head = L.count == null ? '<small>PubMed could not be reached</small>' : `<b>${L.count.toLocaleString()}</b> PubMed article(s)`;
+  const list = L.papers.length ? '<ol>' + L.papers.map(p =>
+    `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${esc(p.pmid)}/" target="_blank" rel="noopener">${esc(p.title)}</a> <span class="dim">${esc(p.journal)} ${esc(p.year)}</span></li>`).join('') + '</ol>' : '';
+  return head + list + `<div class="links"><a href="${esc(pubmedUrl(r))}" target="_blank" rel="noopener">All in PubMed</a><a href="${esc(scholarUrl(r))}" target="_blank" rel="noopener">Google Scholar</a></div>`;
+}
+function litText(r) {
+  if (!r.ok || !r.lit) return '';
+  const L = r.lit;
+  const head = L.count == null ? 'PubMed not reached' : `PubMed: ${L.count.toLocaleString()} article(s)` + (L.focus && L.focus !== 'all' ? ` [${$('focus').querySelector(`option[value="${L.focus}"]`).textContent}]` : '');
+  return [head].concat(L.papers.map((p, i) => `${i + 1}. ${p.title}. ${p.journal} (${p.year}). PMID ${p.pmid}`)).join('\n');
+}
+
+// ---------- suppliers (PubChem chemical vendors) ----------
+// Well-known suppliers first; reference-standard and impurity suppliers are marked
+const SUP_RANK = ['Sigma-Aldrich', 'Merck', 'MilliporeSigma', 'TCI', 'Thermo Fisher', 'Alfa Aesar', 'Acros', 'Fisher', 'Toronto Research Chemicals', 'LGC',
+  'USP', 'EDQM', 'Cayman', 'SynZeal', 'Biosynth', 'Combi-Blocks', 'Enamine', 'BLD Pharm', 'Ambeed', 'Fluorochem', 'abcr', 'Apollo', 'Oakwood',
+  'Chem-Impex', 'AK Scientific', 'Matrix Scientific', 'Key Organics', 'MedChemExpress', 'Selleck', 'Santa Cruz', 'Spectrum', 'A2B Chem', 'Aaron', 'ChemScene', 'Achemblock'];
+const REF_RX = /Toronto Research|LGC|USP|EDQM|SynZeal|Cayman|Pharmaffiliates|Simson|Clearsynth|Veeprho|Daicel|Allmpus|Axios/i;
+const rankOf = name => { const i = SUP_RANK.findIndex(k => name.toLowerCase().includes(k.toLowerCase())); return i < 0 ? 999 : i; };
+const vendorsUrl = r => 'https://pubchem.ncbi.nlm.nih.gov/compound/' + r.cid + '#section=Chemical-Vendors';
+const indiamartUrl = r => 'https://dir.indiamart.com/search.mp?ss=' + encodeURIComponent(r.name || r.q);
+const chembookUrl = r => 'https://www.chemicalbook.com/Search_EN.aspx?keyword=' + encodeURIComponent(r.cas || r.name || r.q);
+async function getSuppliers(r) {
+  const out = { n: SUPN, count: null, items: [] };
+  let j;
+  try { j = await getJSON('https://pubchem.ncbi.nlm.nih.gov/rest/pug_view/categories/compound/' + r.cid + '/JSON'); } catch (e) { return out; }
+  out.count = 0;
+  if (!j) return out;
+  const seen = new Map();
+  (function walk(o, inVendors) {
+    if (Array.isArray(o)) return o.forEach(x => walk(x, inVendors));
+    if (!o || typeof o !== 'object') return;
+    const here = inVendors || /vendor/i.test(String(o.Category || o.Name || ''));
+    if (here && o.SourceName && !seen.has(o.SourceName)) {
+      seen.set(o.SourceName, { name: String(o.SourceName), url: String(o.SourceRecordURL || o.SourceURL || o.URL || ''), cat: String(o.SourceID || o.RegistryID || '') });
+    }
+    for (const k in o) if (o[k] && typeof o[k] === 'object') walk(o[k], here);
+  })(j, false);
+  const all = [...seen.values()];
+  all.sort((a, b) => rankOf(a.name) - rankOf(b.name) || a.name.localeCompare(b.name));
+  out.count = all.length;
+  out.items = all.slice(0, SUPN).map(x => Object.assign(x, { ref: REF_RX.test(x.name) }));
+  return out;
+}
+function supHtml(r) {
+  if (!r.ok) return '';
+  if (r.sup === undefined) return '<span class="dim">...</span>';
+  const S = r.sup;
+  const head = S.count == null ? '<small>Supplier data could not be reached</small>' : `<b>${S.count.toLocaleString()}</b> supplier(s) on PubChem`;
+  const list = S.items.length ? '<ol>' + S.items.map(x =>
+    `<li>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}${x.ref ? ' <span class="dim">(ref. standards)</span>' : ''}${x.cat ? ` <span class="dim">${esc(x.cat)}</span>` : ''}</li>`).join('') + '</ol>' : '';
+  return head + list + `<div class="links"><a href="${esc(vendorsUrl(r))}" target="_blank" rel="noopener">All on PubChem</a><a href="${esc(indiamartUrl(r))}" target="_blank" rel="noopener">IndiaMART</a><a href="${esc(chembookUrl(r))}" target="_blank" rel="noopener">ChemicalBook</a></div>`;
+}
+function supText(r) {
+  if (!r.ok || !r.sup) return '';
+  const S = r.sup;
+  if (S.count == null) return 'Suppliers: not reached';
+  return [`Suppliers: ${S.count.toLocaleString()} on PubChem`].concat(S.items.map((x, i) => `${i + 1}. ${x.name}${x.cat ? ' (' + x.cat + ')' : ''}`)).join('\n');
+}
+
+// ---------- patents (PubChem) ----------
+const gpUrl = num => 'https://patents.google.com/patent/' + String(num).replace(/[-\s]/g, '');
+const PROC_Q = '(process OR preparation OR "method of preparing" OR synthesis OR crystalline OR polymorph)';
+const patSearchUrl = r => 'https://patents.google.com/?q=' + encodeURIComponent('"' + (r.name || r.q) + '"' + (pfocus === 'process' ? ' ' + PROC_Q : ''));
+const espaceUrl = r => 'https://worldwide.espacenet.com/patent/search?q=' + encodeURIComponent('"' + (r.name || r.q) + '"');
+const pcPatUrl = r => 'https://pubchem.ncbi.nlm.nih.gov/compound/' + r.cid + '#section=Patents';
+const PROC_RX = /process|prepar|synthe|manufactur|crystal|polymorph|salt|purif|intermediate/i;
+function rowsOf(j) {
+  if (!j) return null;
+  if (j.SDQOutputSet) j = j.SDQOutputSet;
+  if (Array.isArray(j)) j = j[0];
+  return j && Array.isArray(j.rows) ? j : null;
+}
+function normPat(x) {
+  const join = v => Array.isArray(v) ? v.join('; ') : String(v || '').replace(/\|/g, '; ');
+  return { num: String(x.publicationnumber || x.patentid || x.patent || x.id || '').trim(),
+    title: String(x.title || '').trim(),
+    date: String(x.prioritydate || x.publicationdate || x.grantdate || '').slice(0, 10),
+    who: join(x.assignees || x.assignee).slice(0, 120) };
+}
+async function getPatents(r) {
+  const out = { n: PATN, focus: pfocus, count: null, items: [] };
+  // 1) PubChem patent records with titles and dates, newest first
+  try {
+    const q = { select: '*', collection: 'patent', where: { ands: [{ cid: String(r.cid) }] }, order: ['prioritydate,desc'], start: 1, limit: pfocus === 'process' ? 100 : PATN };
+    const set = rowsOf(await getJSON('https://pubchem.ncbi.nlm.nih.gov/sdq/sdqagent.cgi?infmt=json&outfmt=json&query=' + encodeURIComponent(JSON.stringify(q))));
+    if (set) {
+      let items = set.rows.map(normPat).filter(x => x.num);
+      if (pfocus === 'process') items = items.filter(x => PROC_RX.test(x.title));
+      out.count = Number(set.totalCount || set.rows.length);
+      out.items = items.slice(0, PATN);
+      if (set.rows.length) return out;
+    }
+  } catch (e) {}
+  // 2) fallback: patent numbers only
+  try {
+    const j = await getJSON(P + 'cid/' + r.cid + '/xrefs/PatentID/JSON');
+    const ids = (j && j.InformationList && j.InformationList.Information[0].PatentID) || [];
+    const rank = id => /^WO/.test(id) ? 0 : /^US/.test(id) ? 1 : /^EP/.test(id) ? 2 : 3;
+    ids.sort((a, b) => rank(a) - rank(b) || (a < b ? 1 : -1));
+    out.count = ids.length;
+    out.items = ids.slice(0, PATN).map(num => ({ num, title: '', date: '', who: '' }));
+  } catch (e) {}
+  return out;
+}
+function patHtml(r) {
+  if (!r.ok) return '';
+  if (r.pat === undefined) return '<span class="dim">...</span>';
+  const T = r.pat;
+  const head = T.count == null ? '<small>Patent data could not be reached</small>' : `<b>${T.count.toLocaleString()}</b> patent(s) in PubChem`;
+  const note = T.focus === 'process' && T.count ? `<small>Showing process/preparation patents among the latest 100</small>` : '';
+  const list = T.items.length ? '<ol>' + T.items.map(x =>
+    `<li><a href="${esc(gpUrl(x.num))}" target="_blank" rel="noopener">${esc(x.num)}</a>${x.title ? ' ' + esc(x.title) : ''} <span class="dim">${esc([x.date, x.who].filter(Boolean).join(', '))}</span></li>`).join('') + '</ol>'
+    : (T.focus === 'process' && T.count ? '<small>No process patents in the latest 100. Use the links below.</small>' : '');
+  return head + note + list + `<div class="links"><a href="${esc(patSearchUrl(r))}" target="_blank" rel="noopener">Google Patents</a><a href="${esc(espaceUrl(r))}" target="_blank" rel="noopener">Espacenet</a><a href="${esc(pcPatUrl(r))}" target="_blank" rel="noopener">PubChem patents</a></div>`;
+}
+function patText(r) {
+  if (!r.ok || !r.pat) return '';
+  const T = r.pat;
+  const head = T.count == null ? 'Patents: not reached' : `Patents: ${T.count.toLocaleString()} in PubChem` + (T.focus === 'process' ? ' [process/preparation]' : '');
+  return [head].concat(T.items.map((x, i) => `${i + 1}. ${x.num}${x.title ? ' - ' + x.title : ''}${x.date ? ' (' + x.date + ')' : ''}`)).join('\n');
+}
+
+// ---------- safety ----------
+// Lipinski rule of five from the computed properties
+function ro5(r) {
+  if (!r.ok || [r.mw, r.xlogp, r.hbd, r.hba].some(v => v === undefined)) return null;
+  if ([r.mw, r.hbd, r.hba].some(v => v === '')) return 'na';
+  const v = [];
+  if (Number(r.mw) > 500) v.push('MW > 500');
+  if (r.xlogp !== '' && Number(r.xlogp) > 5) v.push('XLogP > 5');
+  if (Number(r.hbd) > 5) v.push('HBD > 5');
+  if (Number(r.hba) > 10) v.push('HBA > 10');
+  return v;
+}
+function ro5Text(r) { const v = ro5(r); return v == null ? '' : v === 'na' ? 'Not enough data' : v.length ? `${v.length} violation(s): ${v.join(', ')}` : 'Pass (0 violations)'; }
+function ro5Html(r) {
+  if (!r.ok) return '';
+  const v = ro5(r);
+  if (v == null) return '<span class="dim">...</span>';
+  if (v === 'na') return '<small>Not enough data</small>';
+  return v.length ? `<span class="flag-bad">${v.length} violation(s)</span><small>${esc(v.join(', '))}</small>` : '<span class="flag-ok">Pass</span><small>0 violations</small>';
+}
+function ghsHtml(r) {
+  if (!r.ok) return '';
+  if (r.ghs === undefined) return '<span class="dim">...</span>';
+  const g = r.ghs;
+  if (!g.pics.length && !g.signal && !g.h.length) return '<small>No GHS data</small>';
+  return g.pics.map(p => `<img src="${esc(p.url)}" alt="${esc(p.code)}" title="${esc(p.code + ' ' + p.name)}">`).join('') +
+    (g.signal ? `<small class="sig-${esc(g.signal)}">${esc(g.signal)}</small>` : '') +
+    `<small>${esc(g.pics.map(p => p.name || p.code).join(', '))}</small>` +
+    (g.h.length ? `<small>${esc(g.h.join(', '))}</small>` : '');
+}
+function ghsText(r) {
+  if (!r.ok || !r.ghs) return '';
+  const g = r.ghs;
+  const names = g.pics.map(p => p.code + (p.name ? ' ' + p.name : '')).join(', ');
+  const t = [g.signal, names].filter(Boolean).join(': ');
+  return [t, (g.h || []).join(', ')].filter(Boolean).join('\n') || 'No GHS data';
+}
+const picCache = {};
+function picToPng(p) {
+  if (picCache[p.code] !== undefined) return Promise.resolve(picCache[p.code]);
+  return new Promise(res => {
+    const im = new Image();
+    const timer = setTimeout(() => { picCache[p.code] = ''; res(''); }, 4000);
+    im.crossOrigin = 'anonymous';
+    im.addEventListener('load', () => clearTimeout(timer));
+    im.addEventListener('error', () => clearTimeout(timer));
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 160;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 160, 160); g.drawImage(im, 0, 0, 160, 160);
+        picCache[p.code] = c.toDataURL('image/png');
+      } catch (e) { picCache[p.code] = ''; }
+      res(picCache[p.code]);
+    };
+    im.onerror = () => { picCache[p.code] = ''; res(''); };
+    im.src = p.url;
+  });
+}
+
+// ---------- storage ----------
+function save() {
+  const keep = rows.filter(r => !/Waiting|Fetching/.test(r.status));
+  try { localStorage.setItem(KEY, JSON.stringify(keep)); }
+  catch (e) { try { localStorage.setItem(KEY, JSON.stringify(keep.map(r => Object.assign({}, r, { img: '' })))); } catch (e2) {} }
+}
+function load() {
+  try { const s = localStorage.getItem(KEY); if (s) rows = JSON.parse(s) || []; } catch (e) { rows = []; }
+  rows.forEach(r => { if (r.ghs && !r.ghs.h) r.ghs.h = []; });
+}
+
+// ---------- rendering ----------
+function renderCols() {
+  $('cols').innerHTML = COLS.filter(c => !c.fixed).map(c =>
+    `<label><input type="checkbox" data-k="${c.k}" ${on(c.k) ? 'checked' : ''}> ${esc(c.h)}</label>`).join('');
+}
+function render() {
+  const vis = visible();
+  const arrow = k => sortBy.k === k ? (sortBy.d > 0 ? ' \u25B2' : ' \u25BC') : '';
+  $('thead').innerHTML = `<th class="sk1 sort" data-s="no" title="Sort">No.${arrow('no')}</th>` + vis.map(c => `<th class="${c.k === 'q' ? 'sk2 ' : ''}${SORTABLE.includes(c.k) ? 'sort' : ''}" ${SORTABLE.includes(c.k) ? `data-s="${c.k}" title="Click to sort"` : ''}>${esc(c.h)}${arrow(c.k)}</th>`).join('') + '<th></th>';
+  const good = rows.filter(r => r.ok).length;
+  $('count').textContent = rows.length ? `${rows.length} compound(s) in the list, ${good} with data` : '';
+  const f = $('filter').value.trim().toLowerCase();
+  const list = rows.map((r, i) => ({ r, i })).filter(({ r }) => !f || [r.q, r.name, r.cas, r.mf, r.iupac, r.syn, r.ids, r.smiles, r.inchikey, r.pat && r.pat.items.map(x => x.num + ' ' + x.title).join(' '), r.sup && r.sup.items.map(x => x.name).join(' ')].join(' ').toLowerCase().includes(f));
+  if (sortBy.k && sortBy.k !== 'no') {
+    const val = sortVal[sortBy.k] || (r => r[sortBy.k]);
+    list.sort((a, b) => {
+      const x = val(a.r), y = val(b.r);
+      const ex = x === undefined || x === '' || x === null, ey = y === undefined || y === '' || y === null;
+      if (ex || ey) return ex === ey ? a.i - b.i : ex ? 1 : -1;
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * sortBy.d;
+    });
+  } else if (sortBy.k === 'no' && sortBy.d < 0) list.reverse();
+  shown = list.map(x => x.i);
+  if (!list.length) { $('out').innerHTML = `<tr><td colspan="${vis.length + 2}" class="empty">${rows.length ? 'No compounds match the filter.' : 'Results will appear here.'}</td></tr>`; return; }
+  $('out').innerHTML = list.map(({ r, i }) => `<tr><td class="sk1">${i + 1}</td>` + vis.map(c => `<td class="${c.k === 'q' ? 'sk2' : c.cls || ''}" ${c.k === 'q' ? `data-d="${i}" title="Show all details"` : ''}>${c.html(r)}</td>`).join('') +
+    `<td><button class="det" data-d="${i}">Details</button><br><button class="del" data-i="${i}" title="Remove this row">Remove</button></td></tr>`).join('');
+  syncScroll();
+  if ($('dlg').open) showDetail(cur);
+}
+let shown = [], cur = -1, sortBy = { k: '', d: 1 };
+const SORTABLE = ['q','cas','name','mf','mw','exact','xlogp','tpsa','hbd','hba','rotb','cid','status','sup','lit','pat','ro5'];
+const numOr = v => v === undefined || v === '' ? '' : Number(v);
+const sortVal = {
+  mw: r => numOr(r.mw), exact: r => numOr(r.exact), xlogp: r => numOr(r.xlogp), tpsa: r => numOr(r.tpsa), hbd: r => numOr(r.hbd),
+  hba: r => numOr(r.hba), rotb: r => numOr(r.rotb), cid: r => numOr(r.cid), name: r => r.name || '',
+  sup: r => r.sup ? r.sup.count : '', lit: r => r.lit ? r.lit.count : '', pat: r => r.pat ? r.pat.count : '',
+  ro5: r => { const v = ro5(r); return v == null || v === 'na' ? '' : v.length; }
+};
+// keep the sideways scrollbar in view: one above the table, one at the bottom of the screen-sized table box
+function syncScroll() {
+  const tw = $('tablewrap'), ts = $('topscroll');
+  ts.firstElementChild.style.width = tw.scrollWidth + 'px';
+  ts.style.visibility = tw.scrollWidth > tw.clientWidth + 2 ? 'visible' : 'hidden';
+}
+function showDetail(i) {
+  const r = rows[i];
+  if (!r) { $('dlg').close(); return; }
+  cur = i;
+  $('dtitle').textContent = `${i + 1}. ${r.name || r.q}` + (r.name && r.name !== r.q ? `  (${r.q})` : '');
+  const items = COLS.filter(c => !['q', 'img'].includes(c.k) && (on(c.k) || (r[c.k] !== undefined && r[c.k] !== '')))
+    .map(c => `<dt>${esc(c.h)}</dt><dd>${c.html(r) || '-'}</dd>`).join('');
+  $('dbody').innerHTML = `<div class="pic">${r.img ? `<img src="${r.img}" alt="Structure of ${esc(r.name || r.q)}">` : '<span class="dim">No structure</span>'}</div><dl class="dl">${items}</dl>`;
+  const pos = shown.indexOf(i);
+  $('dprev').disabled = pos <= 0; $('dnext').disabled = pos < 0 || pos >= shown.length - 1;
+}
+function step(d) { const pos = shown.indexOf(cur); const n = shown[pos + d]; if (n !== undefined) { showDetail(n); $('dbody').scrollIntoView({ block: 'start' }); } }
+function setMsg(t, bad) { $('msg').textContent = t; $('msg').className = bad ? 'bad' : ''; }
+function buttons() {
+  const good = rows.some(r => r.ok);
+  $('go').disabled = false; $('stop').disabled = !running;
+  $('xl').disabled = running || !good; $('xlnew').disabled = running || !good; $('copy').disabled = !good; $('sdf').disabled = running || !good; $('clear').disabled = running || !rows.length;
+}
+
+// ---------- the worker ----------
+function needs(r) {
+  const n = [];
+  if (!r.ok) return n;
+  if (['inchikey', 'exact', 'xlogp', 'tpsa', 'hbd', 'hba', 'rotb'].some(k => on(k) && r[k] === undefined) || (on('ro5') && ['xlogp', 'hbd', 'hba'].some(k => r[k] === undefined))) n.push('props');
+  if ((on('cas') && r.cas === undefined) || (on('syn') && r.syn === undefined) || (on('ids') && r.ids === undefined)) n.push('syn');
+  Object.keys(EXP).forEach(k => { if (on(k) && r[k] === undefined) n.push(k); });
+  if (on('ghs') && r.ghs === undefined) n.push('ghs');
+  if (on('lit') && (r.lit === undefined || r.lit.focus !== focus || (r.lit.n || 3) !== LITN)) n.push('lit');
+  if (on('sup') && (r.sup === undefined || r.sup.n !== SUPN)) n.push('sup');
+  if (on('pat') && (r.pat === undefined || r.pat.n !== PATN || r.pat.focus !== pfocus)) n.push('pat');
+  if (!r.img && !r.imgTried) n.push('img');
+  return n;
+}
+async function fill(r) {
+  const n = needs(r);
+  if (!n.length) return;
+  const jobs = [];
+  if (n.includes('props')) jobs.push(getProps(r.cid).then(p => { ['inchikey', 'exact', 'xlogp', 'tpsa', 'hbd', 'hba', 'rotb'].forEach(k => r[k] = p[k]); }).catch(() => {}));
+  if (n.includes('syn')) jobs.push(getSyn(r.cid).then(s => Object.assign(r, s)).catch(() => { r.cas = r.cas || ''; r.syn = r.syn || ''; r.ids = r.ids || ''; }));
+  Object.keys(EXP).forEach(k => { if (n.includes(k)) jobs.push(getExp(r.cid, EXP[k]).then(v => r[k] = v)); });
+  if (n.includes('ghs')) jobs.push(getGHS(r.cid).then(g => r.ghs = g));
+  if (n.includes('img')) jobs.push(getImg(r.cid).then(im => { r.img = im; r.imgTried = true; }));
+  if (n.includes('sup')) jobs.push(getSuppliers(r).then(x => r.sup = x));
+  if (n.includes('pat')) jobs.push(getPatents(r).then(x => r.pat = x));
+  await Promise.all(jobs);
+  if (n.includes('lit')) {
+    try { r.lit = await getLit(r); } catch (e) { r.lit = { term: litTerm(r), focus, n: LITN, count: null, papers: [] }; }
+  }
+}
+async function work() {
+  if (running) { again = true; return; }
+  running = true; stopFlag = false; buttons();
+  let netFail = 0, added = 0, tried = 0;
+  do {
+    again = false;
+    const todo = rows.filter(r => r.status === 'Waiting...');
+    for (let i = 0; i < todo.length && !stopFlag; i++) {
+      const r = todo[i];
+      setMsg(`Fetching ${i + 1} of ${todo.length}: ${r.q}`);
+      $('pbar').style.width = (i / todo.length * 100) + '%';
+      r.status = 'Fetching...'; render();
+      tried++;
+      try {
+        const cid = await getCID(r.q);
+        if (!cid) r.status = 'Not found in PubChem';
+        else {
+          r.cid = cid;
+          const [p, img] = await Promise.all([getProps(cid), getImg(cid)]);
+          const twin = rows.findIndex(x => x !== r && x.ok && x.cid === cid);
+          Object.assign(r, p, { img, imgTried: true, ok: true, status: twin >= 0 ? `OK (same compound as No. ${twin + 1})` : 'OK' });
+          added++;
+          render();
+          await fill(r);
+        }
+      } catch (e) { netFail++; r.status = 'Could not reach PubChem'; }
+      render(); save();
+      await sleep(300);
+    }
+    const miss = rows.filter(r => needs(r).length);
+    for (let i = 0; i < miss.length && !stopFlag; i++) {
+      setMsg(`Filling extra data ${i + 1} of ${miss.length}: ${miss[i].q}`);
+      $('pbar').style.width = (i / miss.length * 100) + '%';
+      await fill(miss[i]);
+      render(); save();
+      await sleep(300);
+    }
+  } while (again && !stopFlag);
+  rows.forEach(r => { if (/Waiting|Fetching/.test(r.status)) r.status = 'Stopped'; });
+  running = false;
+  $('pbar').style.width = '100%';
+  save(); render(); buttons();
+  if (stopFlag) setMsg('Stopped. Click Fetch data to continue.');
+  else if (tried && netFail === tried) setMsg('Could not reach PubChem. Check that https://pubchem.ncbi.nlm.nih.gov opens in this browser.', true);
+  else setMsg(tried ? `Added ${added} of ${tried}. Paste more, or click Save to Excel file.` : 'All data is up to date.');
+}
+
+// ---------- events ----------
+$('go').addEventListener('click', () => {
+  const list = [...new Set($('inp').value.split(/[\n\r\t,;]+/).map(s => s.trim()).filter(Boolean))];
+  const have = new Set(rows.map(r => r.q.toLowerCase()));
+  let fresh = 0, dup = 0;
+  rows.forEach(r => { if (/Stopped|Could not reach/.test(r.status)) r.status = 'Waiting...'; });
+  list.forEach(q => { if (have.has(q.toLowerCase())) dup++; else { rows.push({ q, status: 'Waiting...', ok: false }); have.add(q.toLowerCase()); fresh++; } });
+  $('inp').value = '';
+  if (!fresh && !rows.some(r => r.status === 'Waiting...') && !rows.some(r => needs(r).length)) {
+    setMsg(list.length ? 'All of these are already in the list.' : 'Paste at least one CAS No or name.', !list.length); return;
+  }
+  if (dup) setMsg(`${dup} already in the list, skipped.`);
+  render(); work();
+});
+$('stop').addEventListener('click', () => { stopFlag = true; setMsg('Stopping...'); });
+$('filter').addEventListener('input', render);
+$('thead').addEventListener('click', e => {
+  const th = e.target.closest('th[data-s]');
+  if (!th) return;
+  const k = th.dataset.s;
+  sortBy = sortBy.k === k ? { k, d: -sortBy.d } : { k, d: 1 };
+  render();
+});
+$('dclose').addEventListener('click', () => $('dlg').close());
+$('dprev').addEventListener('click', () => step(-1));
+$('dnext').addEventListener('click', () => step(1));
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+$('dlg').addEventListener('keydown', e => { if (e.key === 'ArrowLeft') step(-1); if (e.key === 'ArrowRight') step(1); });
+$('left').addEventListener('click', () => $('tablewrap').scrollBy({ left: -$('tablewrap').clientWidth * 0.8, behavior: 'smooth' }));
+$('right').addEventListener('click', () => $('tablewrap').scrollBy({ left: $('tablewrap').clientWidth * 0.8, behavior: 'smooth' }));
+{
+  const tw = $('tablewrap'), ts = $('topscroll');
+  ts.addEventListener('scroll', () => { if (tw.scrollLeft !== ts.scrollLeft) tw.scrollLeft = ts.scrollLeft; });
+  tw.addEventListener('scroll', () => { if (ts.scrollLeft !== tw.scrollLeft) ts.scrollLeft = tw.scrollLeft; });
+  if (window.ResizeObserver) { const ro = new ResizeObserver(syncScroll); ro.observe($('tbl')); ro.observe($('tablewrap')); }
+  window.addEventListener('resize', syncScroll);
+}
+$('out').addEventListener('click', e => {
+  const d = e.target.closest('[data-d]');
+  if (d && !e.target.closest('a')) { showDetail(Number(d.dataset.d)); if (!$('dlg').open) $('dlg').showModal(); return; }
+  const b = e.target.closest('button.del');
+  if (!b) return;
+  rows.splice(Number(b.dataset.i), 1);
+  save(); render(); buttons();
+});
+$('cols').addEventListener('change', e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  colOn[k] = e.target.checked;
+  try { localStorage.setItem(CKEY, JSON.stringify(colOn)); } catch (err) {}
+  render();
+  if (e.target.checked && rows.some(r => needs(r).length)) work();
+});
+$('focus').value = FOCUS[focus] !== undefined ? focus : 'all';
+$('focus').addEventListener('change', () => {
+  focus = $('focus').value;
+  try { localStorage.setItem(FKEY, focus); } catch (e) {}
+  if (on('lit') && rows.some(r => r.ok)) { setMsg('Updating literature for the new focus...'); work(); }
+});
+$('nlit').value = String(LITN); $('npat').value = String(PATN); $('pfocus').value = pfocus;
+const setting = (id, key, apply) => $(id).addEventListener('change', () => {
+  apply($(id).value);
+  try { localStorage.setItem(key, $(id).value); } catch (e) {}
+  if (rows.some(r => needs(r).length)) { setMsg('Updating the list for the new setting...'); work(); }
+});
+$('nsup').value = String(SUPN);
+setting('nsup', 'pubchem2excel_nsup', v => SUPN = Number(v));
+setting('nlit', 'pubchem2excel_nlit', v => LITN = Number(v));
+setting('npat', 'pubchem2excel_npat', v => PATN = Number(v));
+setting('pfocus', 'pubchem2excel_pfocus', v => pfocus = v);
+let clearArmed = false;
+$('clear').addEventListener('click', () => {
+  if (!clearArmed) { clearArmed = true; $('clear').textContent = 'Click again to clear all'; setTimeout(() => { clearArmed = false; $('clear').textContent = 'Clear all'; }, 4000); return; }
+  clearArmed = false; $('clear').textContent = 'Clear all';
+  rows = []; save(); render(); buttons(); setMsg('List cleared.');
+});
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  let vals = [];
+  try {
+    if (/\.xlsx$/i.test(f.name)) {
+      if (typeof ExcelJS === 'undefined') { setMsg('Excel reader did not load. Save the sheet as CSV and load that.', true); return; }
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await f.arrayBuffer());
+      const ws = wb.worksheets[0];
+      let col = 1;
+      ws.getRow(1).eachCell((c, n) => { if (col === 1 && /cas|name|compound|chemical/i.test(String(c.text))) col = n; });
+      ws.eachRow((row, n) => { const t = String(row.getCell(col).text || '').trim(); if (t) vals.push(t); });
+    } else {
+      const lines = (await f.text()).split(/\r?\n/);
+      vals = lines.map(l => (l.split(/[,\t;]/)[0] || '').replace(/^"|"$/g, '').trim()).filter(Boolean);
+    }
+  } catch (err) { setMsg('Could not read that file.', true); return; }
+  vals = vals.filter(v => !/^(cas|cas no|cas number|name|compound|chemical)/i.test(v));
+  $('inp').value = ($('inp').value.trim() ? $('inp').value.trim() + '\n' : '') + vals.join('\n');
+  setMsg(`Loaded ${vals.length} entries from ${f.name}. Click Fetch data.`);
+});
+
+// ---------- Excel export (new file or continue an existing one) ----------
+const MAIN = 'PubChem Data', LIT = 'Literature';
+const LIT_HEAD = ['Compound', 'CAS No', 'PubMed hits', '#', 'Title', 'Journal', 'Year', 'First author', 'PMID (link)'];
+const LIT_W = [22, 13, 12, 4, 80, 26, 7, 20, 12];
+let fileHandle = null;
+
+function styleHead(c) {
+  c.font = { name: 'Arial', bold: true, color: { argb: 'FFFFFFFF' } };
+  c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E79' } };
+  c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+}
+function cellValue(r, c) {
+  if (c.k === 'cid') return r.cid ? { text: String(r.cid), hyperlink: 'https://pubchem.ncbi.nlm.nih.gov/compound/' + r.cid } : '';
+  if (c.k === 'lit') return r.ok && r.lit ? { text: litText(r), hyperlink: pubmedUrl(r) } : '';
+  if (c.k === 'sup') return r.ok && r.sup ? { text: supText(r), hyperlink: vendorsUrl(r) } : '';
+  if (c.k === 'pat') return r.ok && r.pat ? { text: patText(r), hyperlink: patSearchUrl(r) } : '';
+  let v = plain(r, c);
+  if (c.num && v !== '' && !isNaN(Number(v))) v = Number(v);
+  return v;
+}
+async function writeRow(wb, ws, n, r, no, colOf, maxCol) {
+  const row = ws.getRow(n);
+  if (colOf['No.']) row.getCell(colOf['No.']).value = no;
+  visible().forEach(c => { if (colOf[c.h]) row.getCell(colOf[c.h]).value = cellValue(r, c); });
+  row.height = 92;
+  for (let k = 1; k <= maxCol; k++) { const c = row.getCell(k); c.font = { name: 'Arial', size: 10 }; c.alignment = { vertical: 'middle', wrapText: true }; }
+  if (colOf['No.']) row.getCell(colOf['No.']).alignment = { vertical: 'middle', horizontal: 'center' };
+  if (colOf['CAS No / Name']) row.getCell(colOf['CAS No / Name']).numFmt = '@';
+  if (colOf['Mol. Weight']) row.getCell(colOf['Mol. Weight']).numFmt = '0.00';
+  if (colOf['PubChem CID'] && r.cid) row.getCell(colOf['PubChem CID']).font = { name: 'Arial', size: 10, color: { argb: 'FF0563C1' }, underline: true };
+  if (colOf['Literature']) row.getCell(colOf['Literature']).font = { name: 'Arial', size: 9 };
+  if (colOf['Patents']) row.getCell(colOf['Patents']).font = { name: 'Arial', size: 9 };
+  if (colOf['Suppliers']) row.getCell(colOf['Suppliers']).font = { name: 'Arial', size: 9 };
+  const g = colOf['Safety (GHS)'];
+  if (g && r.ghs && r.ghs.pics.length) {
+    const gc = row.getCell(g);
+    gc.alignment = { vertical: 'bottom', wrapText: true };
+    gc.font = { name: 'Arial', size: 9, bold: r.ghs.signal === 'Danger', color: { argb: r.ghs.signal === 'Danger' ? 'FFB3261E' : 'FF000000' } };
+    for (let k = 0; k < r.ghs.pics.length; k++) {
+      const png = await picToPng(r.ghs.pics[k]);
+      if (!png) continue;
+      const pid = wb.addImage({ base64: png, extension: 'png' });
+      ws.addImage(pid, { tl: { col: g - 1 + 0.02 + (k % 4) * 0.24, row: n - 1 + 0.02 + Math.floor(k / 4) * 0.36 }, ext: { width: 46, height: 46 }, editAs: 'oneCell' });
+    }
+  }
+  const s = colOf['Structure'];
+  if (s && r.img) {
+    const id = wb.addImage({ base64: r.img, extension: 'png' });
+    ws.addImage(id, { tl: { col: s - 1 + 0.15, row: n - 1 + 0.05 }, ext: { width: 115, height: 115 }, editAs: 'oneCell' });
+  }
+}
+function addLiterature(wb, list) {
+  if (!on('lit')) return;
+  let ls = wb.getWorksheet(LIT);
+  if (!ls) {
+    ls = wb.addWorksheet(LIT);
+    LIT_HEAD.forEach((h, i) => { const c = ls.getRow(1).getCell(i + 1); c.value = h; styleHead(c); ls.getColumn(i + 1).width = LIT_W[i]; });
+    ls.views = [{ state: 'frozen', ySplit: 1 }];
+    ls.autoFilter = { from: 'A1', to: 'I1' };
+  }
+  let n = lastRow(ls, 1);
+  list.filter(r => r.ok && r.lit).forEach(r => {
+    const nm = r.name || r.q;
+    const papers = r.lit.papers.length ? r.lit.papers : [null];
+    papers.forEach((p, i) => {
+      const row = ls.getRow(++n);
+      const vals = p ? [nm, r.cas || '', r.lit.count, i + 1, p.title, p.journal, Number(p.year) || p.year, p.first,
+        { text: String(p.pmid), hyperlink: 'https://pubmed.ncbi.nlm.nih.gov/' + p.pmid + '/' }]
+        : [nm, r.cas || '', r.lit.count == null ? 'n/a' : r.lit.count, '', 'No articles found'];
+      vals.forEach((v, k) => { row.getCell(k + 1).value = v; });
+      row.eachCell({ includeEmpty: true }, c => { c.font = { name: 'Arial', size: 10 }; c.alignment = { vertical: 'top', wrapText: true }; });
+      if (p) row.getCell(9).font = { name: 'Arial', size: 10, color: { argb: 'FF0563C1' }, underline: true };
+    });
+  });
+}
+function addSuppliers(wb, list) {
+  if (!on('sup')) return;
+  let ss = wb.getWorksheet('Suppliers');
+  const H = ['Compound', 'CAS No', 'Supplier count', '#', 'Supplier (link)', 'Catalogue / ID', 'Reference standards'], W = [22, 13, 10, 4, 34, 22, 12];
+  if (!ss) {
+    ss = wb.addWorksheet('Suppliers');
+    H.forEach((h, i) => { const c = ss.getRow(1).getCell(i + 1); c.value = h; styleHead(c); ss.getColumn(i + 1).width = W[i]; });
+    ss.views = [{ state: 'frozen', ySplit: 1 }];
+    ss.autoFilter = { from: 'A1', to: 'G1' };
+  }
+  let n = lastRow(ss, 1);
+  list.filter(r => r.ok && r.sup).forEach(r => {
+    const nm = r.name || r.q;
+    const items = r.sup.items.length ? r.sup.items : [null];
+    items.forEach((x, i) => {
+      const row = ss.getRow(++n);
+      const vals = x ? [nm, r.cas || '', r.sup.count, i + 1, x.url ? { text: x.name, hyperlink: x.url } : x.name, x.cat, x.ref ? 'Yes' : '']
+        : [nm, r.cas || '', r.sup.count == null ? 'n/a' : r.sup.count, '', 'No suppliers listed'];
+      vals.forEach((v, k) => { row.getCell(k + 1).value = v; });
+      row.eachCell({ includeEmpty: true }, c => { c.font = { name: 'Arial', size: 10 }; c.alignment = { vertical: 'top', wrapText: true }; });
+      if (x && x.url) row.getCell(5).font = { name: 'Arial', size: 10, color: { argb: 'FF0563C1' }, underline: true };
+    });
+  });
+}
+const PAT_HEAD = ['Compound', 'CAS No', 'Patent hits', '#', 'Patent No (link)', 'Title', 'Priority date', 'Assignee'];
+const PAT_W = [22, 13, 11, 4, 20, 70, 13, 30];
+function addPatents(wb, list) {
+  if (!on('pat')) return;
+  let ps = wb.getWorksheet('Patents');
+  if (!ps) {
+    ps = wb.addWorksheet('Patents');
+    PAT_HEAD.forEach((h, i) => { const c = ps.getRow(1).getCell(i + 1); c.value = h; styleHead(c); ps.getColumn(i + 1).width = PAT_W[i]; });
+    ps.views = [{ state: 'frozen', ySplit: 1 }];
+    ps.autoFilter = { from: 'A1', to: 'H1' };
+  }
+  let n = lastRow(ps, 1);
+  list.filter(r => r.ok && r.pat).forEach(r => {
+    const nm = r.name || r.q;
+    const items = r.pat.items.length ? r.pat.items : [null];
+    items.forEach((x, i) => {
+      const row = ps.getRow(++n);
+      const vals = x ? [nm, r.cas || '', r.pat.count, i + 1, { text: x.num, hyperlink: gpUrl(x.num) }, x.title, x.date, x.who]
+        : [nm, r.cas || '', r.pat.count == null ? 'n/a' : r.pat.count, '', 'No patents listed'];
+      vals.forEach((v, k) => { row.getCell(k + 1).value = v; });
+      row.eachCell({ includeEmpty: true }, c => { c.font = { name: 'Arial', size: 10 }; c.alignment = { vertical: 'top', wrapText: true }; });
+      if (x) row.getCell(5).font = { name: 'Arial', size: 10, color: { argb: 'FF0563C1' }, underline: true };
+    });
+  });
+}
+function lastRow(ws, col) {
+  let n = ws.rowCount;
+  while (n > 1 && !String(ws.getRow(n).getCell(col).text || '').trim()) n--;
+  return n;
+}
+function newBook(list) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(MAIN);
+  const heads = ['No.'].concat(visible().map(c => c.h));
+  const widths = [6].concat(visible().map(c => c.w));
+  heads.forEach((h, i) => { const c = ws.getRow(1).getCell(i + 1); c.value = h; styleHead(c); ws.getColumn(i + 1).width = widths[i]; });
+  ws.getRow(1).height = 30;
+  ws.views = [{ state: 'frozen', ySplit: 1, xSplit: 2 }];
+  return wb;
+}
+// Adds the compounds of `list` that the workbook does not have yet. Returns {added, from, to}.
+async function appendTo(wb, list) {
+  let ws = wb.getWorksheet(MAIN) || wb.worksheets[0];
+  const colOf = {};
+  ws.getRow(1).eachCell((c, n) => { colOf[String(c.text).trim()] = n; });
+  let maxCol = Math.max(0, ...Object.values(colOf));
+  // a column switched on since last time goes at the right-hand end
+  visible().forEach(c => {
+    if (!colOf[c.h]) { colOf[c.h] = ++maxCol; const h = ws.getRow(1).getCell(maxCol); h.value = c.h; styleHead(h); ws.getColumn(maxCol).width = c.w; }
+  });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: maxCol } };
+  const qCol = colOf['CAS No / Name'] || 1, cidCol = colOf['PubChem CID'], noCol = colOf['No.'];
+  const end = lastRow(ws, qCol);
+  const haveQ = new Set(), haveCid = new Set();
+  let lastNo = 0;
+  for (let n = 2; n <= end; n++) {
+    const row = ws.getRow(n);
+    haveQ.add(String(row.getCell(qCol).text || '').trim().toLowerCase());
+    if (cidCol) { const t = String(row.getCell(cidCol).text || '').trim(); if (t) haveCid.add(t); }
+    if (noCol) { const v = Number(row.getCell(noCol).value); if (v > lastNo) lastNo = v; }
+  }
+  if (!lastNo) lastNo = end - 1;
+  const add = list.filter(r => !haveQ.has(r.q.toLowerCase()) && !(r.cid && haveCid.has(String(r.cid))));
+  let n = end;
+  for (const r of add) {
+    await writeRow(wb, ws, ++n, r, ++lastNo, colOf, maxCol);
+    haveQ.add(r.q.toLowerCase()); if (r.cid) haveCid.add(String(r.cid));
+  }
+  addSuppliers(wb, add);
+  addLiterature(wb, add);
+  addPatents(wb, add);
+  return { added: add.length, from: lastNo - add.length + 1, to: lastNo };
+}
+function download(buf, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+const exportable = () => rows.filter(r => !/Waiting|Fetching|Stopped/.test(r.status));
+function libOK() {
+  if (typeof ExcelJS !== 'undefined') return true;
+  setMsg('Excel library did not load (no internet to cdnjs). Use Copy table instead.', true);
+  return false;
+}
+
+// Remember the chosen file between visits (Chrome / Edge)
+const idb = (mode, fn) => new Promise(res => {
+  try {
+    const q = indexedDB.open('pubchem2excel', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('kv');
+    q.onsuccess = () => { try { const t = q.result.transaction('kv', mode); const r = fn(t.objectStore('kv')); t.oncomplete = () => res(r && r.result); t.onerror = () => res(null); } catch (e) { res(null); } };
+    q.onerror = () => res(null);
+  } catch (e) { res(null); }
+});
+const storeHandle = h => idb('readwrite', s => h ? s.put(h, 'file') : s.delete('file'));
+const loadHandle = () => idb('readonly', s => s.get('file'));
+function showLinked() {
+  $('linked').innerHTML = fileHandle ? `Saving to: <b>${esc(fileHandle.name)}</b> <button class="link" id="unlink">Change file</button>` : '';
+  if (fileHandle) $('unlink').addEventListener('click', () => { fileHandle = null; storeHandle(null); showLinked(); setMsg('Click Save to Excel file to choose a file.'); });
+}
+const canPick = typeof window.showSaveFilePicker === 'function';
+
+$('xl').addEventListener('click', async () => {
+  if (!libOK()) return;
+  const list = exportable();
+  if (canPick) {
+    try {
+      if (!fileHandle) {
+        fileHandle = await window.showSaveFilePicker({ suggestedName: 'MolDossier.xlsx',
+          types: [{ description: 'Excel workbook', accept: { 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }] });
+        storeHandle(fileHandle); showLinked();
+      }
+      if (fileHandle.queryPermission && (await fileHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') {
+        if ((await fileHandle.requestPermission({ mode: 'readwrite' })) !== 'granted') { setMsg('Permission to write the file was not given.', true); return; }
+      }
+      setMsg('Updating ' + fileHandle.name + '...');
+      const f = await fileHandle.getFile();
+      let wb;
+      if (f.size > 0) { wb = new ExcelJS.Workbook(); await wb.xlsx.load(await f.arrayBuffer()); }
+      else wb = newBook();
+      const res = await appendTo(wb, list);
+      if (!res.added) { setMsg(`Nothing new: every compound in the list is already in ${fileHandle.name}.`); return; }
+      const buf = await wb.xlsx.writeBuffer();
+      const w = await fileHandle.createWritable();
+      await w.write(buf); await w.close();
+      setMsg(`Added ${res.added} compound(s) to ${fileHandle.name} as No. ${res.from} to ${res.to}.`);
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') { setMsg('No file chosen.'); return; }
+      if (e && /NoModificationAllowed|InvalidState|NotReadable/.test(e.name)) { setMsg('Could not write the file. If it is open in Excel, close it there and click again.', true); return; }
+      if (e && e.name !== 'SecurityError' && e.name !== 'TypeError') { setMsg('Could not save: ' + (e.message || e.name), true); return; }
+      // picker not allowed here: fall through to the upload/download way
+    }
+  }
+  $('xlfile').click();
+});
+
+// Other browsers: choose the earlier Excel file, get the updated copy back as a download
+$('xlfile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || !libOK()) return;
+  setMsg('Updating ' + f.name + '...');
+  try {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await f.arrayBuffer());
+    const res = await appendTo(wb, exportable());
+    if (!res.added) { setMsg(`Nothing new: every compound in the list is already in ${f.name}.`); return; }
+    download(await wb.xlsx.writeBuffer(), f.name);
+    setMsg(`Added ${res.added} compound(s) as No. ${res.from} to ${res.to}. The updated ${f.name} is in your Downloads folder; use it next time.`);
+  } catch (err) { setMsg('Could not read that Excel file.', true); }
+});
+
+$('xlnew').addEventListener('click', async () => {
+  if (!libOK()) return;
+  setMsg('Building Excel file...');
+  const wb = newBook();
+  const res = await appendTo(wb, exportable());
+  download(await wb.xlsx.writeBuffer(), 'MolDossier.xlsx');
+  setMsg(`Downloaded MolDossier.xlsx with ${res.added} compound(s) (check your Downloads folder).`);
+});
+
+$('sdf').addEventListener('click', async () => {
+  const list = rows.filter(r => r.ok && r.cid);
+  if (!list.length) return;
+  setMsg('Getting structures...');
+  const byCid = {};
+  try {
+    for (let i = 0; i < list.length; i += 100) {
+      const ids = [...new Set(list.slice(i, i + 100).map(r => r.cid))];
+      const res = await fetch(P + 'cid/' + ids.join(',') + '/SDF');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      (await res.text()).split(/\$\$\$\$\r?\n?/).forEach(rec => {
+        const m = rec.replace(/^\s*\n/, '').match(/^(\d+)/);
+        if (m && rec.trim()) byCid[m[1]] = rec.replace(/^\s*\n/, '').replace(/\s+$/, '');
+      });
+      await sleep(300);
+    }
+  } catch (e) { setMsg('Could not get structures from PubChem.', true); return; }
+  const tag = (k, v) => v ? `\n> <${k}>\n${String(v).replace(/\n/g, ' ')}\n` : '';
+  const out = list.map(r => {
+    const rec = byCid[String(r.cid)];
+    if (!rec) return '';
+    const lines = rec.split(/\r?\n/);
+    lines[0] = r.name || r.q;   // title line = compound name
+    return lines.join('\n') + '\n' + tag('MolDossier_No', rows.indexOf(r) + 1) + tag('Input', r.q) + tag('Name', r.name) + tag('CAS', r.cas) + tag('PubChem_CID', r.cid) + '\n$$$$';
+  }).filter(Boolean).join('\n') + '\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out], { type: 'chemical/x-mdl-sdfile' }));
+  a.download = 'MolDossier_structures.sdf';
+  document.body.appendChild(a); a.click(); a.remove();
+  setMsg(`Downloaded MolDossier_structures.sdf with ${list.length} structure(s).`);
+});
+
+$('copy').addEventListener('click', async () => {
+  const vis = visible().filter(c => c.k !== 'img');
+  const txt = [vis.map(c => c.h).join('\t')].concat(rows.map(r => vis.map(c => String(plain(r, c)).replace(/[\t\n]+/g, ' | ')).join('\t'))).join('\n');
+  try { await navigator.clipboard.writeText(txt); }
+  catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  setMsg('Copied. Click a cell in Excel and press Ctrl+V.');
+});
+
+// ---------- start ----------
+renderCols();
+load();
+if (rows.length) { $('inp').value = ''; setMsg('Your earlier list is loaded. Paste more to add to it.'); }
+render(); buttons();
+loadHandle().then(h => { if (h && canPick) { fileHandle = h; showLinked(); } });
+if (rows.some(r => needs(r).length)) work();
+}
+</script>
+</body>
+</html>
